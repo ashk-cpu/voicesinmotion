@@ -1,0 +1,265 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   The Stage: design tokens
+   ------------------------------------------------------------------ */
+
+@theme {
+  --color-paper: #fbfcfe;
+  --color-mist: #edf2fa;
+  --color-sky: #a8c0e0;
+  --color-azure: #5c87c4;
+  /*
+    The same azure, darkened 30% toward ink. Not a new brand colour. It is
+    what azure has to be for small text to clear 4.5:1 everywhere it lands:
+    paper 5.64, mist 5.15, and 4.56 on the darkest corner of a card gradient
+    (sky 26% over mist), which is the worst bed on the site.
+
+    Plain --azure stays for fills, strokes, borders and the waveform, where
+    only the 3:1 non-text threshold applies.
+  */
+  --color-azure-ink: #456797;
+  --color-ink: #101b2e;
+  --color-gold: #d9a441;
+
+  --font-display: var(--font-display-serif), ui-serif, Georgia, serif;
+  --font-sans: var(--font-body-sans), ui-sans-serif, system-ui, sans-serif;
+
+  /* Fluid type scale. Mobile-first: the low end is the 375px value. */
+  --text-eyebrow: clamp(0.6875rem, 0.64rem + 0.2vw, 0.8125rem);
+  --text-display: clamp(2.875rem, 1.55rem + 5.65vw, 7rem);
+  --text-lead: clamp(1.0625rem, 0.98rem + 0.36vw, 1.3125rem);
+  --text-quote: clamp(1.875rem, 1.05rem + 3.5vw, 4.25rem);
+  --text-section: clamp(1.875rem, 1.3rem + 2.45vw, 3.5rem);
+  --text-stat: clamp(2.75rem, 1.9rem + 3.6vw, 5rem);
+
+  --ease-stage: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Raw aliases, for hand-written CSS and inline SVG. */
+:root {
+  --paper: var(--color-paper);
+  --mist: var(--color-mist);
+  --sky: var(--color-sky);
+  --azure: var(--color-azure);
+  --azure-ink: var(--color-azure-ink);
+  --ink: var(--color-ink);
+  --gold: var(--color-gold);
+
+  --header-h: 4.25rem;
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --header-h: 5.25rem;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Base
+   ------------------------------------------------------------------ */
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: auto; /* Lenis owns smooth scrolling */
+}
+
+body {
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-synthesis-weight: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  /* Layered wash rather than a flat fill. */
+  background-image:
+    radial-gradient(120% 70% at 50% -10%, color-mix(in oklab, var(--sky) 42%, transparent) 0%, transparent 62%),
+    linear-gradient(180deg, var(--paper) 0%, var(--mist) 55%, var(--paper) 100%);
+  background-attachment: fixed;
+}
+
+/*
+  Reveals that travel horizontally (RevealBlock direction left/right) rest
+  off-screen until they enter view, which would widen the document. Clipped
+  here rather than on `body`, whose overflow propagates to the viewport
+  instead of clipping. `clip` does not establish a scroll container, so the
+  `position: sticky` pins keep working. `hidden` would silently break them.
+*/
+main {
+  overflow-x: clip;
+}
+
+/* Anchor targets clear the fixed header. */
+[id] {
+  scroll-margin-top: calc(var(--header-h) + 1.5rem);
+}
+
+::selection {
+  background: color-mix(in oklab, var(--azure) 22%, transparent);
+  color: var(--ink);
+}
+
+/* ------------------------------------------------------------------
+   Focus: visible on everything interactive
+   ------------------------------------------------------------------ */
+
+:focus-visible {
+  outline: 2px solid var(--azure);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.focus-ring:focus-visible {
+  outline: 2px solid var(--azure);
+  outline-offset: 3px;
+}
+
+/* ------------------------------------------------------------------
+   Utilities
+   ------------------------------------------------------------------ */
+
+@utility font-display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  line-height: 0.96;
+}
+
+@utility text-balance-tight {
+  text-wrap: balance;
+}
+
+/* One page shell, shared by every section. */
+.shell {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 88rem;
+  padding-inline: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .shell {
+    padding-inline: 1.75rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .shell {
+    padding-inline: 2.5rem;
+  }
+}
+
+/* Aligns a horizontally-scrubbed track's first item with the page shell,
+   and leaves room past the last one. */
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .track-gutter {
+    padding-left: max(2.5rem, calc((100vw - 88rem) / 2 + 2.5rem));
+    padding-right: 20vw;
+  }
+}
+
+.hairline {
+  border-bottom: 1px solid color-mix(in oklab, var(--ink) 9%, transparent);
+}
+
+.sr-only-focusable:not(:focus):not(:focus-within) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------
+   Ambient gradient drift: transform + opacity only
+   ------------------------------------------------------------------ */
+
+/*
+  Translate and opacity only, deliberately no `scale`. These layers carry a
+  70–80px blur, and scaling a blurred layer forces the blur to re-rasterize
+  every frame rather than being rasterized once and composited. Dropping the
+  scale is what takes the hero from dropped frames to a steady 60.
+*/
+@keyframes drift-a {
+  0%   { transform: translate3d(-6%, -4%, 0); opacity: 0.85; }
+  50%  { transform: translate3d(6%, 5%, 0);   opacity: 1; }
+  100% { transform: translate3d(-6%, -4%, 0); opacity: 0.85; }
+}
+
+@keyframes drift-b {
+  0%   { transform: translate3d(5%, 6%, 0);   opacity: 0.7; }
+  50%  { transform: translate3d(-7%, -3%, 0); opacity: 0.95; }
+  100% { transform: translate3d(5%, 6%, 0);   opacity: 0.7; }
+}
+
+.drift-a { animation: drift-a 46s var(--ease-stage) infinite; }
+.drift-b { animation: drift-b 62s var(--ease-stage) infinite; }
+
+/* ------------------------------------------------------------------
+   Eager entrance: CSS, not JS.
+
+   Above-the-fold reveals run from the stylesheet so they paint as soon as
+   CSS arrives instead of waiting for React to hydrate and Framer to set
+   opacity. That is what moves the hero's LCP element, and it means the
+   content is still readable if the JS never arrives at all. `both` fill
+   keeps the end state after the run.
+   ------------------------------------------------------------------ */
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translate3d(0, 18px, 0); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes word-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--word-rise, 24px), 0);
+    filter: blur(var(--word-blur, 10px));
+  }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+
+.rise-in { animation: rise-in 0.72s var(--ease-stage) both; }
+.word-in { animation: word-in 0.9s var(--ease-stage) both; }
+
+/* ------------------------------------------------------------------
+   Marquee: one linear translate, paused on hover or keyboard focus.
+   The track holds the card list twice, so -50% lands back on a seam.
+   ------------------------------------------------------------------ */
+
+@keyframes marquee-x {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(-50%, 0, 0); }
+}
+
+.marquee-track {
+  animation: marquee-x var(--marquee-duration, 70s) linear infinite;
+  will-change: transform;
+}
+
+.marquee:hover .marquee-track,
+.marquee:focus-within .marquee-track {
+  animation-play-state: paused;
+}
+
+/* ------------------------------------------------------------------
+   Reduced motion: global backstop. Each primitive also guards in JS.
+   ------------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    /* Delays too, or a staggered entrance still waits its turn before
+       snapping in, which reads as broken rather than as "no motion". */
+    animation-delay: 0ms !important;
+    transition-duration: 0.001ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
